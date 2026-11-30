@@ -1,0 +1,60 @@
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-face-aframe.prod.js"></script>
+
+<body style="margin:0">
+  <button id="snap" style="position:fixed;bottom:30px;left:50%;
+    transform:translateX(-50%);z-index:9999;padding:15px 30px;
+    font-size:20px;border-radius:30px;border:none;background:#fff">
+    📸 Selfie</button>
+
+  <a-scene mindar-face embedded
+           vr-mode-ui="enabled: false"
+           device-orientation-permission-ui="enabled: false">
+    <a-camera active="false" position="0 0 0"></a-camera>
+
+    <a-entity mindar-face-target="anchorIndex: 168">
+      <a-entity position="0 -0.05 0">
+        <!-- Frame (gol ring) -->
+        <a-torus position="-0.23 0 0" radius="0.15" radius-tubular="0.012" color="#111"></a-torus>
+        <a-torus position="0.23 0 0" radius="0.15" radius-tubular="0.012" color="#111"></a-torus>
+        <!-- Kaala sheesha -->
+        <a-circle position="-0.23 0 0" radius="0.15" color="#000" opacity="0.5"></a-circle>
+        <a-circle position="0.23 0 0" radius="0.15" color="#000" opacity="0.5"></a-circle>
+        <!-- Beech ki dandi -->
+        <a-box position="0 0.03 0" width="0.16" height="0.02" depth="0.02" color="#111"></a-box>
+      </a-entity>
+    </a-entity>
+  </a-scene>
+
+<script>
+function drawLayer(ctx, el) {
+  const r = el.getBoundingClientRect();
+  const t = getComputedStyle(el).transform;
+  const flip = t && t !== 'none' && parseFloat(t.split('(')[1]) < 0;
+  ctx.save();
+  if (flip) { ctx.translate(2 * r.left + r.width, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(el, r.left, r.top, r.width, r.height);
+  ctx.restore();
+}
+
+document.getElementById('snap').onclick = () => {
+  const scene = document.querySelector('a-scene');
+  const video = document.querySelector('video');
+  const dpr = window.devicePixelRatio || 1;
+  const out = document.createElement('canvas');
+  out.width = innerWidth * dpr;
+  out.height = innerHeight * dpr;
+  const ctx = out.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  drawLayer(ctx, video);                              // Layer 1: camera
+  scene.renderer.render(scene.object3D, scene.camera); // 3D ko taaza banao
+  drawLayer(ctx, scene.renderer.domElement);           // Layer 2: chashma
+
+  const a = document.createElement('a');
+  a.href = out.toDataURL('image/png');
+  a.download = 'ar-selfie.png';
+  a.click();
+};
+</script>
+</body>
