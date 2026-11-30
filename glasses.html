@@ -37,8 +37,21 @@ function drawLayer(ctx, el) {
   ctx.restore();
 }
 
-document.getElementById('snap').onclick = () => {
-  const scene = document.querySelector('a-scene');
+let wantSnap = false;
+const scene = document.querySelector('a-scene');
+
+function hookRenderer() {
+  const r = scene.renderer;
+  const orig = r.render.bind(r);
+  r.render = (s, c) => {
+    orig(s, c);                 // pehle normal frame banne do
+    if (wantSnap) { wantSnap = false; takeSnap(); }
+  };
+}
+if (scene.hasLoaded) hookRenderer();
+else scene.addEventListener('loaded', hookRenderer);
+
+function takeSnap() {
   const video = document.querySelector('video');
   const dpr = window.devicePixelRatio || 1;
   const out = document.createElement('canvas');
@@ -46,15 +59,14 @@ document.getElementById('snap').onclick = () => {
   out.height = innerHeight * dpr;
   const ctx = out.getContext('2d');
   ctx.scale(dpr, dpr);
-
-  drawLayer(ctx, video);                              // Layer 1: camera
-  scene.renderer.render(scene.object3D, scene.camera); // 3D ko taaza banao
-  drawLayer(ctx, scene.renderer.domElement);           // Layer 2: chashma
-
+  drawLayer(ctx, video);                     // Layer 1: camera
+  drawLayer(ctx, scene.renderer.domElement); // Layer 2: chashma
   const a = document.createElement('a');
   a.href = out.toDataURL('image/png');
   a.download = 'ar-selfie.png';
   a.click();
-};
+}
+
+document.getElementById('snap').onclick = () => { wantSnap = true; };
 </script>
 </body>
